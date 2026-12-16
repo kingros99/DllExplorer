@@ -21,6 +21,8 @@ namespace Core.Dtos
 
         public List<string> Interfaces { get; set; } = new List<string>();
         public List<clsMethodInfo> Methods { get; set; } = new List<clsMethodInfo>();
+
+        public List<clsMethodInfo> Constructors { get; set; } = new List<clsMethodInfo>(); 
         public List<clsPropertyInfo> Properties { get; set; } = new List<clsPropertyInfo>();
         public List<clsFieldInfo> Fields { get; set; } = new List<clsFieldInfo>();
 
@@ -42,6 +44,7 @@ namespace Core.Dtos
             Modifiers = modifiers;
             BaseClassName = string.IsNullOrWhiteSpace(baseClassName) ? "None" : baseClassName;
             IsInterface = isInterface;
+
         }
 
         public void AddInterfaces(List<string> interfaces)
@@ -62,6 +65,11 @@ namespace Core.Dtos
         public void AddFields(List<clsFieldInfo> fields)
         {
             Fields.AddRange(fields);
+        }
+   
+        public void AddConstructors(List<clsMethodInfo> constructors)
+        {
+            Constructors.AddRange(constructors);
         }
     }
 }

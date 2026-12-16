@@ -12,6 +12,8 @@ namespace DllExplorer.Core
                                                 | BindingFlags.DeclaredOnly;
 
 
+
+
         public clsValidationResult ValidatePath(string path)
         {
             var result = new clsValidationResult();
@@ -21,11 +23,7 @@ namespace DllExplorer.Core
                 result.AddError("Path is null or empty.");
                 return result;
             }
-            if (!Directory.Exists(path))
-            {
-                result.AddError("Directory does not exist.");
-                return result;
-            }
+           
             if (!path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
             {
                 result.AddError("Path does not point to a .dll file.");
@@ -41,18 +39,43 @@ namespace DllExplorer.Core
         public (clsValidationResult Validation, List<Type> Types) LoadDll(string path)
         {
             var validationResult = ValidatePath(path);
+
             path = path.Trim(' ', '"');
+
             if (!validationResult.IsValid)
             {
 
                 return (validationResult, new List<Type>());
             }
 
-           var classes= LoadClasses(path);
-           
+            var classes = LoadClasses(path);
+
 
 
             return (validationResult, classes);
+        }
+
+
+
+        public clsClassInfo GetClassInfo(Type type)
+        {
+            var classInfo = new clsClassInfo(
+                name: type.Name,
+                @namespace: type.Namespace ?? "Global",
+                assemblyName: type.Assembly.GetName().Name ?? "Unknown",
+                fullName: type.FullName ?? type.Name,
+                accessModifier: GetClassAccessModifier(type),
+                modifiers: GetClassModifiers(type),
+                baseClassName: type.BaseType?.Name ?? "None",
+                isInterface: type.IsInterface
+            );
+
+            classInfo.AddInterfaces(type.GetInterfaces().Select(i => i.Name).ToList());
+            classInfo.AddFields(GetClassFields(type));
+            classInfo.AddProperties(GetClassProperties(type));
+            classInfo.AddMethods(GetClassMethods(type));
+
+            return classInfo;
         }
 
         private List<Type> LoadClasses(string path)
@@ -118,6 +141,119 @@ namespace DllExplorer.Core
             return modifiers;
         }
 
+        private enAccessModifier GetClassAccessModifier(Type type)
+        {
+            if (type.IsPublic || type.IsNestedPublic) return enAccessModifier.Public;
+            if (type.IsNotPublic || type.IsNestedAssembly) return enAccessModifier.Internal;
+            if (type.IsNestedPrivate) return enAccessModifier.Private;
+            if (type.IsNestedFamily) return enAccessModifier.Protected;
+            if (type.IsNestedFamORAssem) return enAccessModifier.ProtectedInternal;
+            if (type.IsNestedFamANDAssem) return enAccessModifier.PrivateProtected;
+            return enAccessModifier.Private; // Default to private if none match
+        }
+
+        private enMemberModifiers GetClassModifiers(Type type)
+        {
+            enMemberModifiers modifiers = enMemberModifiers.None;
+            if (type.IsAbstract && type.IsSealed)
+                modifiers |= enMemberModifiers.Static; // Static class
+            else if (type.IsAbstract)
+                modifiers |= enMemberModifiers.Abstract;
+            else if (type.IsSealed)
+                modifiers |= enMemberModifiers.Sealed;
+            return modifiers;
+        }
+
+        private List<clsFieldInfo> GetClassFields(Type type)
+        {
+            var fields = type.GetFields(_memberFlags);
+            var fieldInfos = new List<clsFieldInfo>();
+            foreach (var field in fields)
+            {
+                if (field.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false)) continue; // to skip backing fields for properties and other compiler-generated fields to not load twice
+                var fieldInfo = new clsFieldInfo(
+                    name: field.Name,
+                    fieldType: field.FieldType.Name,
+                    accessModifier: GetFieldAccessModifier(field),
+                    memberModifier: GetFieldModifiers(field)
+                );
+                fieldInfos.Add(fieldInfo);
+            }
+            return fieldInfos;
+        }
+
+        private List<clsPropertyInfo> GetClassProperties(Type type)
+        {
+            var properties = type.GetProperties(_memberFlags);
+            var propertyInfos = new List<clsPropertyInfo>();
+            foreach (var property in properties)
+            {
+                var propertyInfo = new clsPropertyInfo(
+                    name: property.Name,
+                    type: property.PropertyType.Name,
+                    property.CanRead,
+                    property.CanWrite,
+                    accessModifier: GetPropertyAccessModifier(property)
+
+                );
+                propertyInfos.Add(propertyInfo);
+            }
+            return propertyInfos;
+        }
+
+        private enAccessModifier GetPropertyAccessModifier(PropertyInfo property)
+        {
+            var getMethod = property.GetGetMethod(true);
+            var setMethod = property.GetSetMethod(true);
+            if (getMethod != null && setMethod != null)
+            {
+                // If both accessors exist, return the more restrictive access modifier
+                var getAccess = GetMethodAccessModifier(getMethod);
+                var setAccess = GetMethodAccessModifier(setMethod);
+                return (enAccessModifier)Math.Min((int)getAccess, (int)setAccess);
+            }
+            else if (getMethod != null)
+            {
+                return GetMethodAccessModifier(getMethod);
+            }
+            else if (setMethod != null)
+            {
+                return GetMethodAccessModifier(setMethod);
+            }
+            return enAccessModifier.Private; // Default to private if no accessors exist
+        }
+
+        private enMemberModifiers GetPropertyModifiers(PropertyInfo property)
+        {
+            var getMethod = property.GetGetMethod(true);
+            var setMethod = property.GetSetMethod(true);
+            enMemberModifiers modifiers = enMemberModifiers.None;
+            if (getMethod != null)
+                modifiers |= GetMethodModifiers(getMethod);
+            if (setMethod != null)
+                modifiers |= GetMethodModifiers(setMethod);
+            return modifiers;
+        }
+
+        private List<clsMethodInfo> GetClassMethods(Type type)
+        {
+            var methods = type.GetMethods(_memberFlags);
+            var methodInfos = new List<clsMethodInfo>();
+            foreach (var method in methods)
+            {
+                if (method.IsSpecialName) continue; // Skip property accessors and other special methods
+                var methodInfo = new clsMethodInfo(
+                    name: method.Name,
+                    returnType: method.ReturnType.Name,
+                    accessModifier: GetMethodAccessModifier(method),
+                    memberModifiers: GetMethodModifiers(method),
+                    isConstructor: method.IsConstructor   
+                );
+                methodInfo.LoadParameters(method.GetParameters().Select(p => new clsParameterInfo(p.Name, p.ParameterType.Name, p.IsOut, p.ParameterType.IsByRef && !p.IsOut && !p.IsIn, p.HasDefaultValue, p.DefaultValue)).ToList());
+                methodInfos.Add(methodInfo);
+            }
+            return methodInfos;
+        }
 
     }
 }

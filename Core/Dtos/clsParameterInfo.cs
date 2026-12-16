@@ -16,13 +16,15 @@ namespace Core.Dtos
 
         public bool HasdefaultValue { get; set; }
 
-        public clsParameterInfo(string name, string type, bool isOut, bool isByref, bool hasdefaultValue)
+       public object DefaultValue { get; set; }
+        public clsParameterInfo(string name, string type, bool isOut, bool isByref, bool hasdefaultValue, object defaultValue)
         {
             Name = name;
             Type = type;
             this.isOut = isOut;
             this.isByref = isByref;
             HasdefaultValue = hasdefaultValue;
+            DefaultValue = defaultValue;
         }
     }
 }
