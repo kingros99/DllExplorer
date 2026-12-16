@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 namespace DllExplorer.Core
 {
@@ -46,9 +47,17 @@ namespace DllExplorer.Core
 
             return (validationResult, classes);
         }
-    
-        
-    
+
+        private string GetAccessModifier(MethodBase method)
+        {
+            if (method.IsPublic) return "public";
+            if (method.IsPrivate) return "private";
+            if (method.IsFamily) return "protected";
+            if (method.IsAssembly) return "internal";
+            if (method.IsFamilyOrAssembly) return "protected internal";
+            return "private";
+        }
+
     }
 }
     
