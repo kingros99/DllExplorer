@@ -8,40 +8,30 @@ namespace DllExplorer.ConsoleApp
         static void Main(string[] args)
         {
             string coreDllPath = typeof(DllExplorer.Core.Core).Assembly.Location;
-            (clsValidationResult result,List<clsClassInfo> classes) classes = Core.Core.LoadDllAndGetClassesInfo(coreDllPath);
-            if (!classes.result.IsValid) { 
-            Console.WriteLine(string.Join(", ", classes.result.Errors));
-            return;
-            }
-          
-            foreach (clsClassInfo item in classes.classes)
+            (clsValidationResult result, List<clsClassInfo> classes) classes = Core.Core.LoadDllAndGetClassesInfo(coreDllPath);
+            if (!classes.result.IsValid)
             {
-                string classMods = item.Modifiers == enMemberModifiers.None
-                    ? ""
-                    : $"{item.Modifiers.ToString().ToLower()} ";
+                Console.WriteLine(string.Join(", ", classes.result.Errors));
+                return;
+            }
 
-                string inheritance = item.BaseClassName != "None" ? $" : {item.BaseClassName}" : "";
-                if (item.Interfaces.Count > 0)
-                {
-                    string separator = string.IsNullOrEmpty(inheritance) ? " : " : ", ";
-                    inheritance += separator + string.Join(", ", item.Interfaces);
-                }
+            foreach (clsClassInfo classInfo in classes.classes)
+            {
+                string classMods = classInfo.Modifiers == enMemberModifiers.None ? "" : $"{classInfo.Modifiers.ToString().ToLower()} ";
 
-                Console.WriteLine($"// Namespace: {item.Namespace}");
-                Console.WriteLine($"{item.AccessModifier.ToString().ToLower()} {classMods}class {item.Name}{inheritance}");
-                Console.WriteLine("{");
+                PrintTitle(classInfo,classMods);
 
-                if (item.Fields.Count > 0) PrintFields(item);
-                
+                if (classInfo.Fields.Count > 0) PrintFields(classInfo);
 
-                if (item.Properties.Count > 0) PrintProperties(item);
-                
 
-                if (item.Constructors.Count > 0) PrintConstructors(item);
-                
+                if (classInfo.Properties.Count > 0) PrintProperties(classInfo);
 
-                if (item.Methods.Count > 0)  PrintMethods(item);
-                
+
+                if (classInfo.Constructors.Count > 0) PrintConstructors(classInfo);
+
+
+                if (classInfo.Methods.Count > 0) PrintMethods(classInfo);
+
 
                 Console.WriteLine("}");
                 Console.WriteLine(new string('-', 60));
@@ -50,10 +40,12 @@ namespace DllExplorer.ConsoleApp
 
 
         }
-        public static void PrintFields(clsClassInfo item)
+
+
+        public static void PrintFields(clsClassInfo classInfo)
         {
             Console.WriteLine("    // Fields");
-            foreach (var field in item.Fields)
+            foreach (var field in classInfo.Fields)
             {
                 string mods = field.MemberModifier == enMemberModifiers.None
                     ? ""
@@ -63,24 +55,38 @@ namespace DllExplorer.ConsoleApp
             }
         }
 
+        public static void PrintTitle(clsClassInfo classInfo,string classMods)
 
-        public static void PrintProperties(clsClassInfo item) {
+        {
+            string inheritance = classInfo.BaseClassName != "None" ? $" : {classInfo.BaseClassName}" : "";
+            if (classInfo.Interfaces.Count > 0)
+            {
+                string separator = string.IsNullOrEmpty(inheritance) ? " : " : ", ";
+                inheritance += separator + string.Join(", ", classInfo.Interfaces);
+            }
+            Console.WriteLine(@$"// Namespace: {classInfo.Namespace}
+{classInfo.AccessModifier.ToString().ToLower()} {classMods}class {classInfo.Name}{inheritance}
+{{");
+        }
+
+        public static void PrintProperties(clsClassInfo classInfo)
+        {
 
             Console.WriteLine("\n    // Properties");
-            foreach (var prop in item.Properties)
+            foreach (var property in classInfo.Properties)
             {
-                string accessors = $"{(prop.canRead ? "get; " : "")}{(prop.canWrite ? "set; " : "")}".Trim();
-                Console.WriteLine($"    {prop.accessModifier.ToString().ToLower()} {prop.Type} {prop.Name} {{ {accessors} }}");
+                string accessors = $"{(property.canRead ? "get; " : "")}{(property.canWrite ? "set; " : "")}".Trim();
+                Console.WriteLine($"    {property.accessModifier.ToString().ToLower()} {property.Type} {property.Name} {{ {accessors} }}");
             }
 
 
         }
 
-
-        public static void PrintConstructors(clsClassInfo item) {
+        public static void PrintConstructors(clsClassInfo classInfo)
+        {
 
             Console.WriteLine("\n    // Constructors");
-            foreach (var method in item.Constructors)
+            foreach (var method in classInfo.Constructors)
             {
                 string mods = method.memberModifiers == enMemberModifiers.None
                     ? ""
@@ -90,8 +96,8 @@ namespace DllExplorer.ConsoleApp
                 {
                     string direction = p.isOut ? "out " : (p.isByref ? "ref " : "");
 
-                    string defaultVal = p.HasdefaultValue ? $" = {p.DefaultValue ?? "null"}" : "";
-                    return $"{direction}{p.Type} {p.Name}{defaultVal}";
+                    string defaultValue = p.HasdefaultValue ? $" = {p.DefaultValue ?? "null"}" : "";
+                    return $"{direction}{p.Type} {p.Name}{defaultValue}";
                 }));
 
                 Console.WriteLine($"    {method.accessModifier.ToString().ToLower()} {mods}{method.returnType} {method.Name}({parameters})");
@@ -101,12 +107,12 @@ namespace DllExplorer.ConsoleApp
 
         }
 
-
-        public static void PrintMethods(clsClassInfo item) {
+        public static void PrintMethods(clsClassInfo classInfo)
+        {
 
 
             Console.WriteLine("\n    // Methods");
-            foreach (var method in item.Methods)
+            foreach (var method in classInfo.Methods)
             {
                 string mods = method.memberModifiers == enMemberModifiers.None
                     ? ""
@@ -124,6 +130,6 @@ namespace DllExplorer.ConsoleApp
             }
 
         }
-    
+
     }
 }
