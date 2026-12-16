@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Core.Dtos;
+using System;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 namespace DllExplorer.Core
@@ -48,15 +49,61 @@ namespace DllExplorer.Core
             return (validationResult, classes);
         }
 
-        private string GetAccessModifier(MethodBase method)
+        private enAccessModifier GetMethodAccessModifier(MethodBase method)
         {
-            if (method.IsPublic) return "public";
-            if (method.IsPrivate) return "private";
-            if (method.IsFamily) return "protected";
-            if (method.IsAssembly) return "internal";
-            if (method.IsFamilyOrAssembly) return "protected internal";
-            return "private";
+            if (method.IsPublic) return enAccessModifier.Public;
+            if (method.IsPrivate) return enAccessModifier.Private;
+            if (method.IsFamily) return enAccessModifier.Protected;
+            if (method.IsAssembly) return enAccessModifier.Internal;
+            if (method.IsFamilyOrAssembly) return enAccessModifier.ProtectedInternal;
+            if (method.IsFamilyAndAssembly) return enAccessModifier.PrivateProtected;
+            return enAccessModifier.Private;
         }
+
+        private enAccessModifier GetFieldAccessModifier(FieldInfo field)
+        {
+            if (field.IsPublic) return enAccessModifier.Public;
+            if (field.IsPrivate) return enAccessModifier.Private;
+            if (field.IsFamily) return enAccessModifier.Protected;
+            if (field.IsAssembly) return enAccessModifier.Internal;
+            if (field.IsFamilyOrAssembly) return enAccessModifier.ProtectedInternal;
+            if (field.IsFamilyAndAssembly) return enAccessModifier.PrivateProtected;
+            return enAccessModifier.Private;
+        }
+
+        private enMemberModifiers GetFieldModifiers(FieldInfo field)
+        {
+            enMemberModifiers modifiers = enMemberModifiers.None;
+
+            if (field.IsLiteral)
+            {
+                modifiers |= enMemberModifiers.Const;
+                return modifiers; // In .NET, const fields also have IsStatic == true, so return early
+            }
+
+            if (field.IsStatic)
+                modifiers |= enMemberModifiers.Static;
+
+            if (field.IsInitOnly)
+                modifiers |= enMemberModifiers.ReadOnly;
+
+            return modifiers;
+        }
+
+        private enMemberModifiers GetMethodModifiers(MethodInfo method)
+        {
+            enMemberModifiers modifiers = enMemberModifiers.None;
+            if (method.IsAbstract)
+                modifiers |= enMemberModifiers.Abstract;
+            if (method.IsVirtual && !method.IsFinal && !method.IsAbstract)
+                modifiers |= enMemberModifiers.Virtual;
+            if (method.IsFinal && method.IsVirtual)
+                modifiers |= enMemberModifiers.Sealed;
+            if (method.IsStatic)
+                modifiers |= enMemberModifiers.Static;
+            return modifiers;
+        }
+
 
     }
 }
