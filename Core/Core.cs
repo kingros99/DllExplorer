@@ -1,11 +1,17 @@
 ﻿using Core.Dtos;
-using System;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 namespace DllExplorer.Core
 {
     public class Core
     {
+        private const BindingFlags _memberFlags = BindingFlags.Public
+                                                | BindingFlags.NonPublic
+                                                | BindingFlags.Instance
+                                                | BindingFlags.Static
+                                                | BindingFlags.DeclaredOnly;
+
+
         public clsValidationResult ValidatePath(string path)
         {
             var result = new clsValidationResult();
@@ -20,12 +26,12 @@ namespace DllExplorer.Core
                 result.AddError("Directory does not exist.");
                 return result;
             }
-            if(!path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            if (!path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
             {
                 result.AddError("Path does not point to a .dll file.");
                 return result;
             }
-            if(!File.Exists(path))
+            if (!File.Exists(path))
             {
                 result.AddError("File does not exist.");
                 return result;
@@ -38,15 +44,23 @@ namespace DllExplorer.Core
             path = path.Trim(' ', '"');
             if (!validationResult.IsValid)
             {
-               
+
                 return (validationResult, new List<Type>());
             }
 
-            var assembly = System.Reflection.Assembly.LoadFrom(path);
-            var types = assembly.GetTypes().ToList();
-            var classes = types.Where(t => t.IsClass && !typeof(Delegate).IsAssignableFrom(t) && !t.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false)).ToList();
+           var classes= LoadClasses(path);
+           
+
 
             return (validationResult, classes);
+        }
+
+        private List<Type> LoadClasses(string path)
+        {
+            var assembly = System.Reflection.Assembly.LoadFrom(path);
+            var types = assembly.GetTypes();
+            var classes = types.Where(t => t.IsClass && !typeof(Delegate).IsAssignableFrom(t) && !t.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false)).ToList();
+            return classes;
         }
 
         private enAccessModifier GetMethodAccessModifier(MethodBase method)
@@ -107,4 +121,3 @@ namespace DllExplorer.Core
 
     }
 }
-    

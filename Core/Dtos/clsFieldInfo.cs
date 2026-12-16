@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text;
 
 namespace Core.Dtos
 {
@@ -14,6 +13,11 @@ namespace Core.Dtos
 
         public enMemberModifiers MemberModifier { get; set; } // static, readonly, const
 
+        // Computed convenience properties derived from your [Flags] enum
+        public bool IsStatic => MemberModifier.HasFlag(enMemberModifiers.Static);
+        public bool IsReadOnly => MemberModifier.HasFlag(enMemberModifiers.ReadOnly);
+        public bool IsConst => MemberModifier.HasFlag(enMemberModifiers.Const);
+
         public clsFieldInfo(string name, string fieldType, enAccessModifier accessModifier, enMemberModifiers memberModifier)
         {
             Name = name;
@@ -21,7 +25,5 @@ namespace Core.Dtos
             AccessModifier = accessModifier;
             MemberModifier = memberModifier;
         }
-
-
     }
 }

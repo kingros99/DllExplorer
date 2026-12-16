@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text;
 
 namespace Core.Dtos
 {
@@ -13,6 +12,11 @@ namespace Core.Dtos
         public enAccessModifier accessModifier { get; set; }
 
         public enMemberModifiers memberModifiers { get; set; }
+
+        public bool IsStatic => memberModifiers.HasFlag(enMemberModifiers.Static);
+        public bool IsAbstract => memberModifiers.HasFlag(enMemberModifiers.Abstract);
+        public bool IsVirtual => memberModifiers.HasFlag(enMemberModifiers.Virtual);
+        public bool IsSealed => memberModifiers.HasFlag(enMemberModifiers.Sealed);
 
         public List<clsParameterInfo> Parameters { get; set; } = new List<clsParameterInfo>();
 
