@@ -65,10 +65,6 @@ namespace DllExplorer.Core
         #endregion
 
 
-
-
-
-
         private static clsClassInfo GetClassInfo(Type type)
         {
             var classInfo = new clsClassInfo(
@@ -90,7 +86,6 @@ namespace DllExplorer.Core
 
             return classInfo;
         }
-
 
 
         private static List<clsClassInfo> GetClassesInfo(List<Type> types)
